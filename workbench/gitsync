@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ $# -eq 0 || "$1" == "help" || "$1" == "--help" || "$1" == "-h" ]]; then
+    cat <<'USAGE'
+Usage: gitsync <command> [options]
+
+Commands are the names of GitSync CLI scripts without .php, for example:
+  gitsync createrepo -l course -c "GitSync STACK Workshop" -d my-repo
+  gitsync importrepotomoodle -d my-repo
+  gitsync exportrepofrommoodle -d my-repo
+
+Use `gitsync <command> -h` for that upstream script's complete options.
+USAGE
+    exit 0
+fi
+
+command="$1"
+shift
+script="/opt/gitsync/cli/${command}.php"
+if [[ ! -f "$script" ]]; then
+    echo "Unknown GitSync command: $command" >&2
+    exit 64
+fi
+cd /opt/gitsync/cli
+exec php "$script" "$@"

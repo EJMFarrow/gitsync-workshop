@@ -1,0 +1,5 @@
+.env
+work/
+!work/.gitkeep
+*.log
+

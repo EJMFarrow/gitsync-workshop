@@ -1,0 +1,8 @@
+{
+  "name": "GitSync workshop workbench",
+  "dockerComposeFile": "../compose.yaml",
+  "service": "workbench",
+  "workspaceFolder": "/workspace",
+  "shutdownAction": "none",
+  "overrideCommand": false
+}
