@@ -12,7 +12,6 @@ RUN apt-get update \
 COPY config.php /opt/gitsync/cli/config.php
 COPY gitsync-proxy.php /usr/local/lib/gitsync-proxy.php
 COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/workbench-entrypoint
-COPY --chmod=755 gitsync /usr/local/bin/gitsync
 
 WORKDIR /workspace
 ENTRYPOINT ["workbench-entrypoint"]

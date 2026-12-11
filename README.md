@@ -1,8 +1,9 @@
 # GitSync + STACK workshop appliance
 
-This project starts a local Moodle instance containing GitSync and STACK, a
-MariaDB database, and a command-line workbench for GitSync exercises. Moodle
-is available from the host browser at `http://localhost:8080` by default.
+This repository starts a local Moodle instance containing GitSync and STACK,
+a MariaDB database, and a command-line workbench for GitSync exercises.
+Moodle is available from the host browser at `http://localhost:8080` by
+default.
 
 The course is seeded from questions in the [STACK question library]
 (https://github.com/maths/moodle-qtype_stack/tree/master/samplequestions/stacklibrary).
@@ -10,71 +11,160 @@ It has one course-level question bank and two quiz-level question banks. The
 repositories used in the practical exercise are intentionally **not** seeded:
 each participant creates their own.
 
-## Start
+## Prerequisites and installation
 
-1. Copy `.env.example` to `.env` and, if required, choose a free
-   `MOODLE_PORT`.
-2. Run `docker compose up --build -d`.
-3. Wait until `docker compose ps` reports Moodle as healthy, then sign in at
-   `http://localhost:8080` using the administrator credentials in `.env`.
+Install the following before starting the workshop.
 
-The first build downloads Moodle, STACK, GitSync, and the GitSync dependency
-from their upstream GitHub repositories. Subsequent starts use Docker cache.
+1. [Git](https://git-scm.com/downloads), used to obtain this workshop and to
+   work with exported question repositories. Check the installation with
+   `git --version`.
+2. [Docker Desktop](https://www.docker.com/products/docker-desktop/), which
+   includes Docker Compose v2. On Windows, enable the WSL 2 backend and use
+   Linux containers. Check that Docker is running with `docker version` and
+   `docker compose version`.
+3. A free host port for Moodle. The default is `8080`; change `MOODLE_PORT` in
+   `.env` if it is already in use.
+4. Internet access for the first build. Docker downloads base images, while
+   the build downloads Moodle, GitSync, STACK, and their dependencies from
+   their upstream Git repositories.
 
-## Participant exercise
+Docker needs enough free disk space and memory for Moodle, MariaDB, and the
+build images. Close other resource-intensive Docker workloads before the
+workshop if Docker Desktop reports low resources.
 
-Open a shell in the supplied workbench:
+[Visual Studio Code](https://code.visualstudio.com/) and its [Dev Containers
+extension](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers)
+are optional, but convenient for editing the exported XML files.
+
+## Get the workshop
+
+Obtain a clone of this repository from the workshop organiser, then open a
+PowerShell terminal in its top-level directory. If you received a source
+archive instead, extract it and open a terminal in the extracted directory.
+
+Create your local settings file:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Open `.env` and change `MOODLE_PORT` only if `8080` is unavailable. The other
+values are deliberately local workshop credentials. Do not use them for a
+public Moodle site.
+
+## Start Moodle
+
+Build and start the stack:
+
+```powershell
+docker compose up --build -d
+```
+
+The first build can take some time because it fetches all upstream source
+trees. Check progress and wait for Moodle to become healthy:
+
+```powershell
+docker compose ps
+```
+
+When the `moodle` service is healthy, open `http://localhost:8080` (or the
+port selected in `.env`) and sign in with `MOODLE_ADMIN_USER` and
+`MOODLE_ADMIN_PASSWORD` from `.env`.
+
+On its first start, the workbench creates a GitSync clone in `work/gitsync`
+and installs its workshop-only `cli/config.php`. The clone retains GitSync's
+upstream GitHub remote; the configuration file is deliberately ignored by
+GitSync.
+
+## Participant exercise: use the GitSync PHP scripts
+
+GitSync is normally used from a clone of
+[`moodle-qbank_gitsync`](https://github.com/maths/moodle-qbank_gitsync). This
+workshop creates that clone automatically in the persisted `work/` directory.
+Run the PHP files in its `cli/` directory directly; there is no `gitsync`
+wrapper command.
+
+Open a workbench shell:
 
 ```powershell
 docker compose run --rm workbench bash
 ```
 
-Inside that shell, create a repository and export the course question bank:
+Inside the shell, move to GitSync's CLI directory:
 
 ```bash
-mkdir linear-course
-cd linear-course
-git init
-cd ..
-gitsync createrepo -l course -n 2 -d linear-course
+cd /workspace/gitsync/cli
 ```
 
-The workbench supplies a placeholder Git identity so the initial export can
-commit. Participants who will push their repository should replace it with
-their own identity using `git config --global user.name` and
-`git config --global user.email`.
+`cli/config.php` contains the URL and local token needed to contact this
+workshop's Moodle instance. The token is
+valid only for this local Docker stack.
 
-GitSync commits the initial export. Inspect and edit a question XML file with
-VS Code, commit it, then import the changes:
+Create an empty repository for the exported course, then run GitSync's
+`createrepo.php` script:
 
 ```bash
-git -C linear-course status
-git -C linear-course add .
-git -C linear-course commit -m "Adjust workshop question"
-gitsync importrepotomoodle -f linear-course/workshop_course_gitsync-stack-workshop_question_manifest.json
+mkdir /workspace/linear-course
+git -C /workspace/linear-course init
+php createrepo.php -l course -n 2 -d linear-course
 ```
 
-The seeded workshop course has id `2`; using its numerical id avoids
-command-line quoting issues in GitSync's argument parser. To work with a
-quiz-level question bank, find its activity id in Moodle's quiz URL and use
-`-l module -n <activity-id>` in place of the course options.
-`gitsync help createrepo` displays the upstream script options.
+The seeded workshop course has id `2`; using the numerical id avoids
+command-line quoting issues in GitSync's argument parser. GitSync commits the
+initial export. Inspect the result:
 
-The workshop's GitSync token is local to this Docker stack and is made
-available only to the workbench container. Do not reuse this configuration for
-an internet-facing Moodle site.
+```bash
+git -C /workspace/linear-course status
+git -C /workspace/linear-course log --oneline -1
+```
+
+Edit a question XML file in `/workspace/linear-course` (on the host this is
+the repository's `work/linear-course` directory), then commit the change:
+
+```bash
+git -C /workspace/linear-course add .
+git -C /workspace/linear-course commit -m "Adjust workshop question"
+```
+
+Import the changed repository back into Moodle with the corresponding PHP
+script:
+
+```bash
+php importrepotomoodle.php -f linear-course/workshop_course_gitsync-stack-workshop_question_manifest.json
+```
+
+For usage and options, ask the PHP script itself:
+
+```bash
+php createrepo.php -h
+php importrepotomoodle.php -h
+```
+
+To work with a quiz-level question bank, find its activity id in the quiz URL
+in Moodle and use `-l module -n <activity-id>` instead of the course options.
+
+The workbench has a placeholder Git identity so the initial export can commit.
+Before pushing an exported repository anywhere, set your own identity in that
+repository, for example:
+
+```bash
+git -C /workspace/linear-course config user.name "Your Name"
+git -C /workspace/linear-course config user.email "you@example.edu"
+```
 
 ## VS Code
 
-Open this folder in VS Code, install the Dev Containers extension, and choose
+Open this workshop folder in VS Code and edit files in `work/linear-course`
+on the host. Alternatively, install the Dev Containers extension and choose
 **Dev Containers: Reopen in Container**. The configuration attaches to the
-running `workbench` service, so its terminal has `git`, PHP, and `gitsync`.
+running `workbench` service, whose terminal has `git`, PHP, and the GitSync
+source clone under `/workspace/gitsync`.
 
 ## Reset
 
 `docker compose down -v` removes Moodle's database and data volumes. Delete
-the contents of `work/` separately if you also want to discard participants'
-repositories. This is destructive.
+the contents of `work/` separately if you also want to discard participant
+clones and exported repositories. These actions are destructive.
 
 ## Source and licensing
 
