@@ -48,6 +48,15 @@ function workshop_import_question(string $relativefile, stdClass $category, stdC
     return $format->questionids;
 }
 
+/** Import several question-library XML files into one category. */
+function workshop_import_questions(array $relativefiles, stdClass $category, stdClass $course): array {
+    $questionids = [];
+    foreach ($relativefiles as $relativefile) {
+        $questionids = array_merge($questionids, workshop_import_question($relativefile, $category, $course));
+    }
+    return $questionids;
+}
+
 /** Retrieve or create the top-level category in a Moodle context. */
 function workshop_default_category(context $context): stdClass {
     $category = question_get_default_category($context->id, true);
@@ -105,13 +114,21 @@ function workshop_create_quiz(stdClass $course, string $name, string $intro): st
 // The course-context bank is deliberately separate from both quizzes.
 $coursecontext = context_course::instance($course->id);
 $coursecategory = workshop_default_category($coursecontext);
-workshop_import_question('Algebra-Refresher/09-Linear-equations/AlgMap-9-1.xml', $coursecategory, $course);
+workshop_import_questions([
+    'Algebra-Refresher/09-Linear-equations/AlgMap-9-1.xml',
+    'Algebra-Refresher/09-Linear-equations/AlgMap-9-4.xml',
+    'Algebra-Refresher/09-Linear-equations/AlgMap-9-6.xml',
+], $coursecategory, $course);
 
 $linearcm = workshop_create_quiz($course, 'Quiz 1: Linear equations', "Questions live in this quiz's own question bank.");
 $linearquiz = $DB->get_record('quiz', ['id' => $linearcm->instance], '*', MUST_EXIST);
 $linearcontext = context_module::instance($linearcm->id);
 $linearcategory = workshop_default_category($linearcontext);
-$linearquestionids = workshop_import_question('Algebra-Refresher/09-Linear-equations/AlgMap-9-2.xml', $linearcategory, $course);
+$linearquestionids = workshop_import_questions([
+    'Algebra-Refresher/09-Linear-equations/AlgMap-9-2.xml',
+    'Algebra-Refresher/09-Linear-equations/AlgMap-9-3.xml',
+    'Algebra-Refresher/09-Linear-equations/AlgMap-9-5.xml',
+], $linearcategory, $course);
 foreach ($linearquestionids as $questionid) {
     quiz_add_quiz_question($questionid, $linearquiz, 0);
 }
@@ -120,7 +137,11 @@ $diffcm = workshop_create_quiz($course, 'Quiz 2: Differentiation', "Questions li
 $diffquiz = $DB->get_record('quiz', ['id' => $diffcm->instance], '*', MUST_EXIST);
 $diffcontext = context_module::instance($diffcm->id);
 $diffcategory = workshop_default_category($diffcontext);
-$diffquestionids = workshop_import_question('Calculus-Refresher/CR_Diff_01/CR-Diff-01-basic-1-b.xml', $diffcategory, $course);
+$diffquestionids = workshop_import_questions([
+    'Calculus-Refresher/CR_Diff_01/CR-Diff-01-basic-1-b.xml',
+    'Calculus-Refresher/CR_Diff_01/CR-Diff-01-basic-2-d.xml',
+    'Calculus-Refresher/CR_Diff_01/CR-Diff-01-basic-3-e.xml',
+], $diffcategory, $course);
 foreach ($diffquestionids as $questionid) {
     quiz_add_quiz_question($questionid, $diffquiz, 0);
 }

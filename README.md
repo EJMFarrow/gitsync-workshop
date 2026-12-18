@@ -7,9 +7,10 @@ default.
 
 The course is seeded from questions in the [STACK question library]
 (https://github.com/maths/moodle-qtype_stack/tree/master/samplequestions/stacklibrary).
-It has one course-level question bank and two quiz-level question banks. The
-repositories used in the practical exercise are intentionally **not** seeded:
-each participant creates their own.
+It has one course-level question bank and two quiz-level question banks. Each
+bank contains three distinct STACK questions; no seeded question appears in
+more than one bank. The repositories used in the practical exercise are
+intentionally **not** seeded: each participant creates their own.
 
 ## Prerequisites and installation
 
@@ -72,9 +73,7 @@ port selected in `.env`) and sign in with `MOODLE_ADMIN_USER` and
 `MOODLE_ADMIN_PASSWORD` from `.env`.
 
 On its first start, the workbench creates a GitSync clone in `work/gitsync`
-and installs its workshop-only `cli/config.php`. The clone retains GitSync's
-upstream GitHub remote; the configuration file is deliberately ignored by
-GitSync.
+and installs its workshop-only `cli/config.php`.
 
 ## Participant exercise: use the GitSync PHP scripts
 
@@ -87,10 +86,12 @@ wrapper command.
 Open a workbench shell:
 
 ```powershell
-docker compose run --rm workbench bash
+docker compose exec workbench bash
 ```
 
-Inside the shell, move to GitSync's CLI directory:
+This opens a shell in the already-running `workbench` container. Its working
+directory is `/workspace`; on the host, that is this repository's `work/`
+directory. Inside the shell, move to GitSync's CLI directory:
 
 ```bash
 cd /workspace/gitsync/cli
